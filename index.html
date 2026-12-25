@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Студия упаковки — Ozon Select</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8'/%3E%3Cpath d='M23 10A9 9 0 1 0 23 22' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="studio.css?v=18">
+</head>
+<body>
+<canvas id="headerEdge" aria-hidden="true" width="1024" height="1"></canvas>
+<header>
+ <div class="brand"><img src="select.svg" alt="Селект Ozon"><span></span><h1>Студия упаковки</h1></div>
+ <nav class="segment" id="modes" aria-label="Упаковка">
+  <button data-mode="box" aria-pressed="true">Коробка XL</button>
+  <button data-mode="bag" aria-pressed="false">Пакет XL</button>
+  <button data-mode="mail" aria-pressed="false">Конверт S</button>
+ </nav>
+ <div class="row">
+ <a href="XL-guides.svg" download="Select-XL-шаблон.svg" class="button template" title="Скачать шаблон SVG"><i data-icon="sheet"></i><span>Скачать шаблон</span></a>
+ <button id="save" class="solid"><i data-icon="download"></i><span>Сохранить PNG</span></button></div>
+</header>
+<main>
+ <section id="stage" aria-label="Студия">
+  <canvas id="photo" tabindex="0" aria-label="3D-модель коробки. Перетаскивайте для вращения, используйте колесо для приближения. С Shift можно перемещать кадр."></canvas>
+  <div class="caption"><h2>Коробка XL</h2><span>415 × 340 × 186 мм</span>
+   <button id="toggleTrio" hidden><i data-icon="trio"></i>Трио</button>
+  </div>
+  <div class="tools">
+   <div class="zoom">
+    <button id="minus" aria-label="Уменьшить" title="Уменьшить"><i data-icon="minus"></i></button>
+    <button id="percent" title="Вернуть 100%">100%</button>
+    <button id="plus" aria-label="Увеличить" title="Увеличить"><i data-icon="plus"></i></button>
+   </div>
+   <button id="reset" title="Сбросить вид" aria-label="Сбросить вид"><i data-icon="reset"></i></button>
+   <button id="full" title="На весь экран" aria-label="На весь экран"><i data-icon="full"></i></button>
+  </div>
+  <div id="views" aria-label="Ракурсы"></div>
+  <div id="trioSides" role="group" aria-label="Сторона всех трёх конвертов" hidden>
+   <span>Все три</span>
+   <button data-all-side="face" aria-pressed="true" title="Показать лицевые стороны всех конвертов">Лицевая</button>
+   <button data-all-side="back" aria-pressed="false" title="Показать оборотные стороны всех конвертов">Оборот</button>
+  </div>
+  <div id="arrange" role="group" aria-label="Композиция" hidden>
+   <button data-arr="line" aria-pressed="true"><i></i>В ряд</button>
+   <button data-arr="ref" aria-pressed="false"><i></i>Как на фото</button>
+   <button data-arr="fan" aria-pressed="false"><i></i>Веером</button>
+  </div>
+  <div id="loading">Готовим модель…</div>
+ </section>
+ <aside aria-label="Инструменты">
+  <div class="libraryBar">
+   <button id="openLibrary" aria-haspopup="dialog"><i data-icon="layers"></i><span>Мои варианты<small id="syncStatus">Автосохранение</small></span></button>
+   <button id="newVariant" title="Сохранить вариант" aria-label="Сохранить вариант" aria-haspopup="dialog"><i data-icon="plus"></i></button>
+  </div>
+  <section class="design">
+   <div class="line"><h2>Дизайн</h2><button class="link" id="compare" hidden title="Переключить между двумя последними макетами"><i data-icon="compare"></i>Сравнить</button></div>
+   <div class="segment sub" id="ink" role="group" aria-label="Печать на коробке" hidden>
+    <button data-ink="white" aria-pressed="true" title="Обычная печать по макету"><b aria-hidden="true"></b>Белая печать</button>
+    <button data-ink="silver" aria-pressed="false" title="Металлизированная печать без штрихкода"><b aria-hidden="true"></b>Серебро</button>
+   </div>
+   <div id="silverControls" hidden>
+    <label class="line" for="silverGloss">Интенсивность блеска<output id="silverGlossValue" for="silverGloss">75%</output></label>
+    <input id="silverGloss" type="range" min="0" max="100" step="1" value="75" aria-valuetext="75%">
+   </div>
+   <div id="pieces" hidden role="group" aria-label="Выберите конверт">
+     <button data-piece="0" aria-pressed="false"><canvas width="140" height="152"></canvas>Слева</button>
+     <button data-piece="1" aria-pressed="true"><canvas width="140" height="152"></canvas>В центре</button>
+     <button data-piece="2" aria-pressed="false"><canvas width="140" height="152"></canvas>Справа</button>
+   </div>
+   <div class="segment sub" id="spec" hidden aria-label="Размер пакета"><button title="700 × 590 мм">По AI</button><button title="700 × 620 мм">По эскизу</button></div>
+   <div class="segment sub" id="variants" role="group" hidden aria-label="Цвет конверта">
+    <button data-color="teal" title="PANTONE 3285 U"><b></b>Бирюза</button>
+    <button data-color="red" title="PANTONE 199 C"><b></b>Красный</button>
+    <button data-color="black" title="PANTONE Black 6 C"><b></b>Чёрный</button>
+   </div>
+   <button id="printRelief" role="switch" aria-checked="false" aria-labelledby="reliefTitle" aria-describedby="reliefHint" hidden>
+    <span><span id="reliefTitle">Рельеф печати</span><small id="reliefHint">Обе стороны, кроме штрихкода</small></span>
+    <i aria-hidden="true"></i>
+   </button>
+   <div id="mailSides" role="group" aria-label="Сторона конверта" hidden>
+    <button data-side="face" aria-pressed="true"><canvas width="153" height="223"></canvas>Лицевая</button>
+    <button data-side="back" aria-pressed="false"><canvas width="153" height="223"></canvas>Оборот</button>
+   </div>
+   <div class="file">
+    <button id="adjust" title="Настроить расположение дизайна"><canvas id="flat" width="620" height="223"></canvas><i data-icon="edit"></i></button>
+    <div class="fileinfo"><i data-icon="file"></i><span id="filename">XL-artwork.svg</span><button id="original" title="Вернуть исходный дизайн" aria-label="Вернуть исходный дизайн" hidden><i data-icon="close"></i></button></div>
+   </div>
+   <button id="upload" class="solid"><i data-icon="upload"></i>Загрузить дизайн</button>
+   <input type="file" id="picker" hidden accept=".svg,.png,.jpeg,.jpg,.pdf,.ai,image/png,image/jpeg,image/svg+xml,application/pdf">
+   <p class="types"><span id="sideHelp" hidden>Одна сторона 153 × 223 мм<br>Два файла или развёртка 306 × 223 мм</span><span>Три файла для композиции слева направо</span>SVG, PNG, JPG, PDF или AI с PDF</p>
+  </section>
+  <section id="composition" hidden>
+   <div class="line"><h2>Композиция</h2><button id="resetArrange" class="link">Сбросить</button></div>
+   <div class="segment" id="formats" role="group" aria-label="Пропорции кадра">
+    <button data-aspect="wide" aria-pressed="true">16:9</button>
+    <button data-aspect="square" aria-pressed="false">1:1</button>
+    <button data-aspect="vertical" aria-pressed="false">4:5</button>
+   </div>
+   <label class="line" for="spacing">Интервал<output id="spacingValue"></output></label>
+   <input id="spacing" type="range" min="-40" max="60" step="1" value="10">
+   <button class="line" id="poseToggle" aria-expanded="false" aria-controls="pose">
+     <span id="poseTitle">Центральный конверт</span><i data-icon="chev"></i>
+   </button>
+   <div id="pose" hidden>
+    <label class="line" for="pieceSize">Размер<output id="pieceSizeValue"></output></label>
+    <input id="pieceSize" type="range" min="50" max="150" value="100">
+    <label class="line" for="pieceRoll">Наклон<output id="pieceRollValue"></output></label>
+    <input id="pieceRoll" type="range" min="-35" max="35" value="0">
+    <label class="line" for="pieceYaw">Поворот<output id="pieceYawValue"></output></label>
+    <input id="pieceYaw" type="range" min="-180" max="180" value="-5">
+    <label class="line" for="pieceY">По вертикали<output id="pieceYValue"></output></label>
+    <input id="pieceY" type="range" min="-50" max="50" value="0">
+    <label class="line" for="pieceX">По горизонтали<output id="pieceXValue"></output></label>
+    <input id="pieceX" type="range" min="-70" max="70" value="0">
+    <button id="resetPiece" class="link">Сбросить положение</button>
+   </div>
+  </section>
+  <section class="lights">
+   <h2>Освещение</h2>
+   <div class="segment" id="lighting">
+    <button data-l="0" aria-pressed="true">Студия</button><button data-l="1">Мягкое</button><button data-l="-1">Контраст</button>
+   </div>
+   <label class="line" for="exposure">Экспозиция<output id="ev">0,0 EV</output></label>
+   <input type="range" id="exposure" min="-1.5" max="1.5" step=".1" value="0">
+   <label class="line" for="direction">Поворот света<output id="degrees">0°</output></label>
+   <input type="range" id="direction" min="-180" max="180" step="1" value="0">
+  </section>
+  <section class="background">
+    <h2>Фон</h2><div id="colors"></div>
+  </section>
+  <section class="material">
+   <div class="line"><h2>Материал</h2></div>
+   <div id="versions" class="segment" role="group" aria-label="Версия материала" hidden>
+    <button data-version="new" aria-pressed="true">Новая версия</button>
+    <button data-version="classic" aria-pressed="false">Прежняя</button>
+   </div>
+   <button id="material" aria-expanded="false"><span id="sample"></span><span class="materialText"><b id="finish">Матовый картон</b><span id="mm">Толщина 2 мм</span></span><i data-icon="chev"></i></button>
+   <div id="options" hidden>
+    <div id="plastic" hidden>
+     <label class="line" for="fill">Наполнение<output id="fillValue"></output></label><input id="fill" type="range" min="0" max="1" value=".43" step=".01">
+     <div id="ripples"><label class="line" for="wave">Волнистость<output id="waveValue"></output></label><input id="wave" type="range" min="0" max="1.7" value="1" step=".01"></div>
+     <label class="line" for="folds">Складки<output id="foldsValue"></output></label><input id="folds" type="range" min="0" max="1.5" value="1" step=".01">
+     <div id="cells" hidden><label class="line" for="bubble">Глубина ячеек<output id="bubbleValue"></output></label><input id="bubble" type="range" min="0" max="1.5" value="1" step=".01"></div>
+    </div>
+    <div id="card">
+    <label class="line" for="grain">Рельеф бумаги<output id="grainValue">100%</output></label><input id="grain" type="range" min="0" max="1.8" value="1" step=".01">
+    <label class="line" for="thick">Толщина<output id="thickValue">2 мм</output></label><input id="thick" type="range" min="1" max="4" value="2" step=".25">
+    </div><label class="line" for="rough">Шероховатость<output id="roughValue">77%</output></label><input id="rough" type="range" min=".38" max="1" value=".77" step=".01">
+   </div>
+  </section>
+ </aside>
+</main>
+<div id="drop" hidden><div><i data-icon="upload"></i>Перетащите дизайн сюда</div></div>
+<section id="editor" role="dialog" aria-labelledby="editTitle" hidden>
+ <div class="line"><h2 id="editTitle">Размещение дизайна</h2><button id="cancel" title="Отменить" aria-label="Отменить"><i data-icon="close"></i></button></div>
+ <div class="select"><select id="target" aria-label="Область печати">
+  <option value="all">Вся развёртка</option>
+  <optgroup label="Верхние клапаны">
+   <option value="topC">Верх · место логотипа</option><option value="topA">Верх · место QR-кода</option>
+   <option value="topB">Внутренний клапан B</option><option value="topD">Внутренний клапан D</option>
+  </optgroup>
+  <optgroup label="Стенки">
+   <option value="sideA">Стенка A · под QR-кодом</option><option value="sideB">Стенка B · под штрихкодом</option>
+   <option value="sideC">Стенка C · маркировка</option><option value="sideD">Стенка D · слоган</option>
+  </optgroup>
+ </select><i data-icon="chev"></i></div>
+ <canvas id="align" width="1238" height="445" tabindex="0" aria-label="Перемещайте рисунок мышью или стрелками"></canvas>
+ <div id="mailFit" class="segment" role="group" aria-label="Подгонка макета" hidden>
+  <button data-fit="contain" title="Показать весь рисунок без обрезки">Вписать</button>
+  <button data-fit="cover" title="Заполнить всю сторону с обрезкой по краям">Заполнить</button>
+ </div>
+ <p id="placementHint">Передвигайте макет по контуру.</p>
+ <div class="line"><label for="magnify">Масштаб</label><output id="factor"></output><button id="turn" title="Повернуть на 90°" aria-label="Повернуть на 90°"><i data-icon="turn"></i></button><button id="recenter" title="По центру" aria-label="По центру"><i data-icon="center"></i></button></div>
+ <input id="magnify" type="range" min="5" max="350" value="100" step="1">
+ <label class="line" id="paperLabel">Цвет основы<input type="color" id="paper" value="#ffffff"></label>
+ <div class="row actions"><button id="undo">Отмена</button><button class="solid" id="apply">Применить</button></div>
+</section>
+<dialog id="library" aria-labelledby="libraryTitle">
+ <div class="line"><div><p id="shelfProduct"></p><h2 id="libraryTitle">Моя студия</h2></div>
+  <button id="dismissLibrary" aria-label="Закрыть"><i data-icon="close"></i></button></div>
+ <div id="libraryBody">
+  <div class="segment" id="shelfTabs" role="group" aria-label="Библиотека">
+   <button data-shelf="variants">Варианты</button>
+   <button data-shelf="uploads">Загрузки</button>
+  </div>
+  <button class="solid" id="addVariant"><i data-icon="plus"></i>Сохранить вариант</button>
+  <div id="shelf"></div>
+  <form id="nameForm" hidden>
+   <label id="nameLabel">Название варианта<input id="variantName" autocomplete="off" type="text" placeholder="Например, весенняя коллекция" maxlength="80"></label>
+   <p id="confirmMessage" hidden></p>
+   <div class="row"><button id="cancelNaming" type="button">Отмена</button><button id="writeVariant" type="submit" class="solid">Сохранить</button></div>
+  </form>
+ </div>
+ <p id="libraryMessage" role="status" hidden></p>
+ <p class="storageNote">Дизайны и варианты хранятся в этом браузере на этом устройстве.</p>
+</dialog>
+<dialog id="jpeg" aria-labelledby="jpegTitle">
+ <div class="line"><h2 id="jpegTitle">Сохранить JPEG</h2><button id="dismiss" aria-label="Закрыть"><i data-icon="close"></i></button></div>
+ <div id="exports">
+  <button data-file="scene"><span>Общая фотография<small id="fullDim"></small></span><i data-icon="download"></i></button>
+  <button data-file="both"><span>Оба ракурса<small>Лицо и оборот · 2 JPEG в ZIP</small></span><i data-icon="download"></i></button>
+  <button data-file="0"><span>Левый конверт<small></small></span><i data-icon="download"></i></button>
+  <button data-file="1"><span>Центральный конверт<small></small></span><i data-icon="download"></i></button>
+  <button data-file="2"><span>Правый конверт<small></small></span><i data-icon="download"></i></button>
+  <button data-file="set" class="solid"><span>Текущий вид в ZIP<small>4 JPEG · вместе и отдельно</small></span><i data-icon="download"></i></button>
+ </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js?v=18"></script>
+</body></html>
