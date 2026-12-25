@@ -10,7 +10,7 @@ import re
 HERE = Path(__file__).resolve().parent
 ROOT = DIST = DEST = HERE
 APP = """index.html studio.css select.svg app.js studio.js geometry.js transport.js liner.js
-flex.js film.js coating.js library.js print.js trio.js XL-artwork.svg XL-guides.svg
+flex.js film.js coating.js library.js print.js trio.js edits.js XL-artwork.svg XL-guides.svg
 Select-Rose.svg ZIP-artwork.svg ZIP-wine.svg ZIP-template.svg ZIP-sketch.svg
 VPP-black.svg VPP-teal.svg VPP-red.svg VPP-red-pair.svg VPP-pair.svg VPP-template.svg""".split()
 assets = {name:(DIST/name).read_bytes() for name in APP}

@@ -2,9 +2,10 @@ import {studio,views as boxViews} from './studio.js?v=15'
 import {flexViews,measure} from './flex.js?v=10'
 import {createLibrary} from './library.js?v=10'
 import {createTrio} from './trio.js?v=17'
+import {createEdits} from './edits.js?v=19'
 import {asset,image,initial,mailSide,mailLabel,mailFinish,mailFit,placeSide,targetFor,readSource,fits,region,drawPrint,editorPreview,stockPlate,drawPlate} from './print.js?v=17'
 
-let views=boxViews,trio,carryBackground,groupView,library,opening=false,viewIndex=0,flight
+let views=boxViews,trio,carryBackground,groupView,library,edits,opening=false,viewIndex=0,flight
 const $=id=>document.getElementById(id)
 const symbols={
  trio:'M7 3h10v18H7zM4 5H1v14h3m16-14h3v14h-3',
@@ -125,9 +126,13 @@ function previewSides(){
    ctx.drawImage(flat,i*flat.width/2,0,flat.width/2,flat.height,0,0,c.width,c.height)
  }
 }
+function changed(){
+ library?.schedule()
+ edits?.schedule()
+}
 function redraw(quick=true,thumb=false){
  syncSide()
- library?.schedule()
+ changed()
  cancelAnimationFrame(lensFrame)
  quality=!quick
  clearTimeout(settle)
@@ -200,7 +205,8 @@ function commit(v){
 function camera(i,reset=true){
  if(state.trio){if(i===0)trio.reset();else trio.turn(i===2);return}
  const before={...state},[yaw,elev]=views[i],id=++story
- flight={id,yaw,elev,...(reset?{detail:i===4?1:0,zoom:i===4?3.55:1,panX:0,panY:0}:{})}
+ const destination={yaw,elev,...(reset?{detail:i===4?1:0,zoom:i===4?3.55:1,panX:0,panY:0}:{})}
+ flight={id,...destination}
  const delta=((yaw-before.yaw)%360+540)%360-180
  const start=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:410
  function anim(time){
@@ -209,9 +215,10 @@ function camera(i,reset=true){
    state.yaw=before.yaw+k*delta;state.elev=before.elev+(elev-before.elev)*k
    if(reset){state.detail=(before.detail||0)*(1-k)+(i===4?k:0);state.zoom=before.zoom+((i===4?3.55:1)-before.zoom)*k;state.panX=before.panX*(1-k);state.panY=before.panY*(1-k)}
    redraw()
-   if(x<1)requestAnimationFrame(anim);else flight=null
+   if(x<1)requestAnimationFrame(anim)
+   else{Object.assign(state,destination);flight=null}
  }
- selected(i);syncSide();library?.schedule();requestAnimationFrame(anim)
+ selected(i);syncSide();changed();requestAnimationFrame(anim)
  if(i===4&&bitmap.width<engine.maxWidth){
    clearTimeout(refine);refine=setTimeout(()=>switchTexture(draft||current,false),465)
  }
@@ -556,7 +563,7 @@ function endEdit(ok){
 }
 function refreshEdit(){
  if(!draft)return
- library?.schedule()
+ changed()
  $('factor').textContent=Math.round(draft.scale*100)+'%'
  $('magnify').value=Math.round(draft.scale*100)
  $('magnify').style.setProperty('--amount',(draft.scale*100-5)/345*100+'%')
@@ -865,7 +872,7 @@ function syncBackground(){
  if(!preset)$('customColor').value=hex
  stage.classList.toggle('dark',state.bg.reduce((a,b)=>a+b)/3<145)
 }
-function switchMode(id,data){
+function switchMode(id,data,replay=false){
  const group=id==='trio',mode=group?'mail':id
  if(!slots[mode]||saveBusy)return
  if(!data&&current&&state.mode===mode&&!!state.trio===group)return
@@ -916,13 +923,15 @@ function switchMode(id,data){
  document.body.dataset.product=id
  for(const [id,visible] of Object.entries({variants:mode==='mail',mailSides:mode==='mail',sideHelp:mode==='mail',spec:mode==='bag',card:mode==='box',plastic:mode!=='box',cells:mode==='mail'}))$(id).hidden=!visible
  $('target').innerHTML=mode==='box'?boxTargets:'<option value="face">Лицевая сторона</option><option value="back">Оборот</option><option value="all">Обе стороны рядом</option>'+(mode==='bag'?'<option value="faceBody">Лицо · 700 × 500 мм</option><option value="backBody">Оборот · 700 × 500 мм</option>':'')
- const material=document.querySelector('.material')
- const aside=document.querySelector('aside')
- if(mode==='box')aside.append(material)
- else document.querySelector('.lights').before(material)
+ if(!replay){
+   const material=document.querySelector('.material')
+   if(mode==='box')document.querySelector('aside').append(material)
+   else document.querySelector('.lights').before(material)
+   document.querySelector('aside').scrollTop=0
+   makeViews()
+ }
  restoreMaterial()
- document.querySelector('aside').scrollTop=0
- makeViews();mark();updateHeader()
+ mark();updateHeader()
  if(data&&!group)selected(data.view)
  if(group){
    bitmap.width=bitmap.height=1
@@ -934,7 +943,11 @@ function switchMode(id,data){
 // The material presets and the print layers are independent. Serialize only
 // numbers, colours and source references, never DOM images or GPU buffers.
 const sceneKeys=['bg','exposure','direction','light','t','grain','sketch','yaw','elev','zoom','panX','panY','detail']
-function captureScene(){
+// When storage is unavailable, keep only unsaved originals in memory. A
+// symbol keeps image objects out of JSON and saved variants still fail safe.
+const memorySource=Symbol('unsaved source'),temporaryIds=new WeakMap()
+let temporaryId=0
+function captureScene(forHistory=false){
  const product=document.body.dataset.product
  const settings={}
  const pose=flight?.id===story?flight:{}
@@ -945,8 +958,14 @@ function captureScene(){
    if(preset>=0)return {preset}
    const {target,scale,dx,dy,angle,paper,source,panel,fit}=v
    const builtin=stockList.findIndex(stock=>stock.source===source)
-   if(builtin===-1&&!source.ref)throw Error('unsaved original')
-   return {builtin,ref:source.ref,target,panel,fit,scale,dx,dy,angle,paper,base:encode(v.base,depth+1)}
+   const layer={builtin,ref:source.ref,target,panel,fit,scale,dx,dy,angle,paper,base:encode(v.base,depth+1)}
+   if(builtin===-1&&!source.ref){
+     if(!forHistory)throw Error('unsaved original')
+     if(!temporaryIds.has(source))temporaryIds.set(source,++temporaryId)
+     layer.temp=temporaryIds.get(source)
+     layer[memorySource]=source
+   }
+   return layer
  }
  saveMaterial()
  if(product==='box'){
@@ -980,11 +999,11 @@ function designDecoder(mode,base,sketch=false){
    const {target,scale,dx,dy,angle,paper,panel,fit}=v
    const dual=target==='all'||!!panel
    const cacheMode=mode==='mail'&&!dual?'mailSingle':mode
-   const source=v.ref?await library.source(v.ref,cacheMode,async file=>{
+   const source=v[memorySource]??(v.ref?await library.source(v.ref,cacheMode,async file=>{
       const src=await readSource(file,base.source,{mode,sketch},dual)
       if(src.upgrade){src.pic=await src.upgrade();delete src.upgrade}
       return src
-   }):stockList[v.builtin].source
+   }):stockList[v.builtin].source)
    return {source,target,panel,fit,scale,dx,dy,angle,paper,base:await decode(v.base)}
  }
 }
@@ -1040,6 +1059,25 @@ function thumbnail(pic,file){
  ctx.drawImage(pic,0,0,w,h,0,0,c.width,c.height)
  return c.toDataURL('image/jpeg',.88)
 }
+async function replayScene(data){
+ const rail=document.querySelector('aside'),top=rail.scrollTop,editTop=$('editor').scrollTop
+ const main=document.querySelector('main')
+ opening=true
+ ++versionId
+ // Cached scenes restore within the same task. Only lock the controls if
+ // an older upload actually has to be read from IndexedDB.
+ const lock=setTimeout(()=>{main.inert=$('editor').inert=$('modes').inert=$('save').disabled=true},0)
+ try{
+   const decoded=await decodeScene(data)
+   switchMode(data.product,decoded,true)
+   rail.scrollTop=top
+   if(draft)$('editor').scrollTop=editTop
+ }finally{
+   clearTimeout(lock)
+   opening=false
+   main.inert=$('editor').inert=$('modes').inert=$('save').disabled=false
+ }
+}
 async function openSaved(data){
  if(data.product!==document.body.dataset.product||saveBusy||opening)throw Error('mode')
  const decoded=await decodeScene(data)
@@ -1093,6 +1131,7 @@ async function openProduct(id){
    opening=false
    main.inert=$('modes').inert=$('save').disabled=false
  }
+ edits.enter()
 }
 async function initModes(carton){
  const names=['ZIP-artwork','ZIP-wine','VPP-teal','VPP-red','VPP-black','Select-Rose','VPP-red-pair']
@@ -1143,6 +1182,7 @@ async function initModes(carton){
  }
  for(const [i,el] of [...$('spec').children].entries())el.onclick=()=>specification(Boolean(i))
  library=createLibrary({capture:captureScene,restore:openSaved,reuse:accept,thumbnail,notify,icon})
+ edits=createEdits({capture:()=>captureScene(true),restore:replayScene,blocked:()=>opening||saveBusy,notify})
  const last=await library.init()
  const requested=()=>['box','bag','mail','trio'].find(name=>location.hash==='#'+name)
  for(const el of $('modes').children)el.onclick=()=>{

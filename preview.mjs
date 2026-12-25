@@ -8,7 +8,7 @@ import {createHash,randomBytes} from 'node:crypto'
 
 const script=fileURLToPath(import.meta.url)
 const dir=path.dirname(script)
-const webFiles = new Set(["Select-Rose.svg", "VPP-black.svg", "VPP-pair.svg", "VPP-red-pair.svg", "VPP-red.svg", "VPP-teal.svg", "VPP-template.svg", "XL-artwork.svg", "XL-guides.svg", "ZIP-artwork.svg", "ZIP-sketch.svg", "ZIP-template.svg", "ZIP-wine.svg", "app.js", "coating.js", "film.js", "flex.js", "geometry.js", "index.html", "library.js", "liner.js", "print.js", "select.svg", "studio.css", "studio.js", "transport.js", "trio.js"])
+const webFiles = new Set(["Select-Rose.svg", "VPP-black.svg", "VPP-pair.svg", "VPP-red-pair.svg", "VPP-red.svg", "VPP-teal.svg", "VPP-template.svg", "XL-artwork.svg", "XL-guides.svg", "ZIP-artwork.svg", "ZIP-sketch.svg", "ZIP-template.svg", "ZIP-wine.svg", "app.js", "coating.js", "edits.js", "film.js", "flex.js", "geometry.js", "index.html", "library.js", "liner.js", "print.js", "select.svg", "studio.css", "studio.js", "transport.js", "trio.js"])
 const host='127.0.0.1'
 const args=new Set(process.argv.slice(2))
 const port=Number(process.env.STUDIO_PORT ?? 46783)
