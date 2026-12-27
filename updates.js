@@ -51,7 +51,7 @@ const issues={
   save:'Не удалось сохранить текущую работу. Проверьте доступ к хранилищу браузера.',
   busy:'Дождитесь завершения текущей операции и повторите попытку.'
 }
-export function initUpdates(api,checkpoint){
+export function initUpdates(api,checkpoint,backupForUpdate){
   const current=document.querySelector('meta[name="studio-version"]').content
   const badge=byId('version'),dialog=byId('updates'),offer=byId('updateOffer')
   const auto=byId('autoUpdates'),action=byId('updateAction'),restore=byId('restoreBuiltin')
@@ -152,6 +152,11 @@ export function initUpdates(api,checkpoint){
       fallback='storage'
       status('Проверяем файл…','После проверки студия откроется заново.','Установка…')
       const next=await api.stage(info,bytes)
+      if(task.signal.aborted)return
+      const currentIssue=checkpoint()
+      if(currentIssue)throw Error(currentIssue)
+      status('Сохраняем резервную копию…','После обновления она будет доступна в «Мои варианты» → «Копия».','Сохранение…')
+      await backupForUpdate()
       if(!task.signal.aborted)restart(next)
     }catch(error){
       if(task.signal.aborted)return

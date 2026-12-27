@@ -1,4 +1,6 @@
 .studio-key-*
+*.select
+*.select.bin
 .DS_Store
 Thumbs.db
 __pycache__/

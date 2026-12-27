@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="studio-version" content="1.2.1">
+<meta name="studio-version" content="1.3.0">
 <title>Студия упаковки — Ozon Select</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8'/%3E%3Cpath d='M23 10A9 9 0 1 0 23 22' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="studio.css?v=20">
@@ -187,9 +187,21 @@
   <div class="segment" id="shelfTabs" role="group" aria-label="Библиотека">
    <button data-shelf="variants">Варианты</button>
    <button data-shelf="uploads">Загрузки</button>
+   <button data-shelf="backup">Копия</button>
   </div>
   <button class="solid" id="addVariant"><i data-icon="plus"></i>Сохранить вариант</button>
   <div id="shelf"></div>
+  <section id="backupPanel" hidden aria-label="Резервная копия">
+   <h3 id="backupTitle">Резервная копия</h3>
+   <div id="backupCounts"></div>
+   <p id="backupInfo"></p>
+   <button id="backupSave" class="solid"><i data-icon="download"></i>Скачать копию</button>
+   <button id="backupOpen"><i data-icon="upload"></i>Загрузить из файла</button>
+   <button id="backupLast" hidden>Копия перед обновлением</button>
+   <input type="file" id="backupFile" hidden accept=".select,.select.bin,.bin,application/octet-stream">
+   <button id="backupAccept" class="solid" hidden>Добавить в библиотеку</button>
+   <button id="backupCancel" hidden>Отмена</button>
+  </section>
   <form id="nameForm" hidden>
    <label id="nameLabel">Название варианта<input id="variantName" autocomplete="off" type="text" placeholder="Например, весенняя коллекция" maxlength="80"></label>
    <p id="confirmMessage" hidden></p>

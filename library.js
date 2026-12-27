@@ -1,3 +1,5 @@
+import {snapshot,pack,download,unpack,merge,beforeUpdate} from './backup.js'
+
 // Originals live in IndexedDB. A small synchronous snapshot points at their
 // immutable IDs, so reloads never have to wait for a canvas or a timer.
 export function createLibrary({capture,restore,reuse,thumbnail,notify,icon}){
@@ -9,6 +11,7 @@ export function createLibrary({capture,restore,reuse,thumbnail,notify,icon}){
  const storeNames=['originals','uploads','variants']
  const media=new Map(),saved=new Map()
  let db,queued=false,paused=true,blocked=false,failed=false,section='variants',intent=null,openId=0
+ let pendingCopy=null
  const stamp=t=>new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
  const tag=(type,text,cls)=>{
    const node=document.createElement(type)
@@ -149,6 +152,7 @@ export function createLibrary({capture,restore,reuse,thumbnail,notify,icon}){
    intent=kind?{kind,row}:null
    form.hidden=!intent
    for(const node of [list,el('shelfTabs'),el('addVariant')])node.hidden=!!intent
+   el('backupPanel').hidden=true
    el('libraryTitle').textContent=({new:'Сохранить вариант',rename:'Переименовать',remove:'Удалить вариант?',replace:'Обновить вариант?'})[kind]||'Моя студия'
    if(!intent)return
    const text=kind==='new'||kind==='rename'
@@ -170,7 +174,7 @@ export function createLibrary({capture,restore,reuse,thumbnail,notify,icon}){
    el('libraryBody').inert=value
    el('dismissLibrary').disabled=value
    if(value)message('Подождите…')
-   else message()
+   else if(el('libraryMessage').textContent==='Подождите…')message()
  }
  async function load(row,files){
    if(!modal.open)return
@@ -189,10 +193,23 @@ export function createLibrary({capture,restore,reuse,thumbnail,notify,icon}){
    const token=++openId
    section=tab;formMode(null);message()
    for(const b of el('shelfTabs').children)b.setAttribute('aria-pressed',b.dataset.shelf===section)
-   const files=section==='uploads'
-   el('addVariant').hidden=files
+   const files=section==='uploads',backup=section==='backup'
+   pendingCopy=null
+   el('addVariant').hidden=files||backup
+   el('shelfProduct').textContent=backup?'Все изделия':labels[product()]
+   list.hidden=backup
    list.replaceChildren()
    if(blocked){message('Нет доступа к хранилищу браузера. Разрешите сайту сохранять данные.');return}
+   if(backup){
+      try{
+         const copy=await snapshot(db)
+         if(token!==openId||!modal.open)return
+         describeCopy(copy,false)
+         const last=await beforeUpdate().catch(()=>null)
+         if(token===openId&&!pendingCopy)el('backupLast').hidden=!last
+      }catch{message('Не удалось прочитать данные библиотеки.')}
+      return
+   }
    let rows
    try{rows=await all(tab)}catch(e){message('Не удалось прочитать данные браузера.');return}
    if(token!==openId||!modal.open||intent)return
@@ -204,7 +221,9 @@ export function createLibrary({capture,restore,reuse,thumbnail,notify,icon}){
      const card=tag('div',null,'shelfRow')
      const open=tag('button',null,'openItem')
      const image=tag('img')
-     image.alt='';image.src=row.preview;image.loading='lazy'
+     image.alt='';image.loading='lazy'
+     if(row.preview)image.src=row.preview
+     else image.hidden=true
      if(files)image.className='artThumb'
      const text=tag('span')
      text.append(tag('strong',row.name),tag('small',stamp(row.time)))
@@ -264,5 +283,52 @@ export function createLibrary({capture,restore,reuse,thumbnail,notify,icon}){
    const r=modal.getBoundingClientRect()
    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
  }
- return {init,read,schedule,flush,checkpoint,ready,remember,source,pause(){paused=true}}
+ function describeCopy(copy,confirm){
+   pendingCopy=confirm?copy:null
+   el('backupPanel').hidden=false
+   el('backupTitle').textContent=confirm?'Добавить из копии?':'Резервная копия'
+   el('backupCounts').replaceChildren()
+   for(const [product,label] of Object.entries(labels)){
+     const row=tag('div',null,'line')
+     row.append(tag('span',label),tag('b',copy.variants.filter(v=>v.data.product===product).length))
+     el('backupCounts').append(row)
+   }
+   el('backupCounts').append(tag('p','Загрузки — '+copy.uploads.length+' · Автосохранения — '+copy.scenes.length))
+   el('backupInfo').textContent=confirm?
+     'Текущие работы останутся на месте. Автосохранения из копии появятся как отдельные варианты. Совпадающие записи пропустим.':
+     'Один файл содержит варианты, загруженные макеты и настройки всех изделий. Храните его у себя.'
+   for(const id of ['backupSave','backupOpen'])el(id).hidden=confirm
+   for(const id of ['backupAccept','backupCancel'])el(id).hidden=!confirm
+   el('backupLast').hidden=true
+ }
+ async function backupTask(run){
+   lock(true)
+   try{await run()}
+   catch(e){
+     message(e.name==='QuotaExceededError'?'Недостаточно места в браузере.':'Не удалось обработать копию. Проверьте файл и доступ к хранилищу. Библиотека не изменена.')
+   }finally{lock(false)}
+ }
+ el('backupSave').onclick=()=>backupTask(async()=>{
+   const file=await pack(await snapshot(db))
+   download(file)
+ })
+ el('backupOpen').onclick=()=>el('backupFile').click()
+ el('backupFile').onchange=e=>{
+   const file=e.target.files[0]
+   e.target.value=''
+   if(file)backupTask(async()=>describeCopy(await unpack(file),true))
+ }
+ el('backupLast').onclick=()=>backupTask(async()=>describeCopy(await unpack(await beforeUpdate()),true))
+ el('backupCancel').onclick=()=>show('backup')
+ el('backupAccept').onclick=()=>backupTask(async()=>{
+   if(!pendingCopy)return
+   const added=await merge(db,pendingCopy)
+   await show('backup')
+   message('Добавлено вариантов — '+added.variants+', загрузок — '+added.uploads+', автосохранений — '+added.scenes+'. Выберите изделие и откройте «Варианты».')
+ })
+ modal.addEventListener('close',()=>{pendingCopy=null})
+ async function backupForUpdate(){
+   await beforeUpdate(await pack(await snapshot(db)))
+ }
+ return {init,read,schedule,flush,checkpoint,backupForUpdate,ready,remember,source,pause(){paused=true}}
 }

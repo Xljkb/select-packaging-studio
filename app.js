@@ -382,7 +382,7 @@ async function run(){
    initUpdates(updates,()=>{
      if(saveBusy||opening||pendingImports||document.querySelector('dialog[open]:not(#updates)'))return 'busy'
      return library.checkpoint()
-   })
+   },library.backupForUpdate)
  }
 }
 function bindEdits(){
