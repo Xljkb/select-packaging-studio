@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="studio-version" content="1.2.0">
+<meta name="studio-version" content="1.2.1">
 <title>Студия упаковки — Ozon Select</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8'/%3E%3Cpath d='M23 10A9 9 0 1 0 23 22' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="studio.css?v=20">
@@ -21,14 +21,14 @@
   <button data-mode="mail" aria-pressed="false">Конверт S</button>
  </nav>
  <div class="row">
- <a href="XL-guides.svg" download="Select-XL-шаблон.svg" class="button template" title="Скачать шаблон SVG"><i data-icon="sheet"></i><span>Скачать шаблон</span></a>
+ <a href="XL-guides.svg" download="Select-XL-шаблон.svg" class="button template" hidden title="Скачать шаблон SVG"><i data-icon="sheet"></i><span>Скачать шаблон</span></a>
  <button id="save" class="solid"><i data-icon="download"></i><span>Сохранить PNG</span></button></div>
 </header>
 <main>
  <section id="stage" aria-label="Студия">
   <canvas id="photo" tabindex="0" aria-label="3D-модель коробки. Перетаскивайте для вращения, используйте колесо для приближения. С Shift можно перемещать кадр."></canvas>
   <div class="caption"><h2>Коробка XL</h2><span>415 × 340 × 186 мм</span>
-   <button id="toggleTrio" hidden><i data-icon="trio"></i>Трио</button>
+   <button id="toggleTrio" hidden><i data-icon="trio"></i>Три в ряд</button>
   </div>
   <div class="tools">
    <div class="zoom">
@@ -41,14 +41,13 @@
   </div>
   <div id="views" aria-label="Ракурсы"></div>
   <div id="trioSides" role="group" aria-label="Сторона всех трёх конвертов" hidden>
-   <span>Все три</span>
    <button data-all-side="face" aria-pressed="true" title="Показать лицевые стороны всех конвертов">Лицевая</button>
    <button data-all-side="back" aria-pressed="false" title="Показать оборотные стороны всех конвертов">Оборот</button>
   </div>
   <div id="arrange" role="group" aria-label="Композиция" hidden>
-   <button data-arr="line" aria-pressed="true"><i></i>В ряд</button>
-   <button data-arr="ref" aria-pressed="false"><i></i>Как на фото</button>
-   <button data-arr="fan" aria-pressed="false"><i></i>Веером</button>
+   <button data-arr="line" aria-pressed="true"><i data-icon="trio"></i>В ряд</button>
+   <button data-arr="ref" aria-pressed="false"><i data-icon="photo"></i>Как на фото</button>
+   <button data-arr="fan" aria-pressed="false"><i data-icon="fan"></i>Веером</button>
   </div>
   <div id="loading">Готовим модель…</div>
  </section>
@@ -140,10 +139,6 @@
   </section>
   <section class="material">
    <div class="line"><h2>Материал</h2></div>
-   <div id="versions" class="segment" role="group" aria-label="Версия материала" hidden>
-    <button data-version="new" aria-pressed="true">Новая версия</button>
-    <button data-version="classic" aria-pressed="false">Прежняя</button>
-   </div>
    <button id="material" aria-expanded="false"><span id="sample"></span><span class="materialText"><b id="finish">Матовый картон</b><span id="mm">Толщина 2 мм</span></span><i data-icon="chev"></i></button>
    <div id="options" hidden>
     <div id="plastic" hidden>

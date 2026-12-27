@@ -1,3 +1,4 @@
+import {icon} from './icons.js'
 import {studio,views as boxViews} from './studio.js?v=15'
 import {flexViews,measure} from './flex.js?v=10'
 import {createLibrary} from './library.js?v=20'
@@ -8,29 +9,6 @@ import {asset,image,initial,mailSide,mailLabel,mailFinish,mailFit,placeSide,targ
 
 let views=boxViews,trio,carryBackground,groupView,library,edits,opening=false,viewIndex=0,flight
 const $=id=>document.getElementById(id)
-const symbols={
- trio:'M7 3h10v18H7zM4 5H1v14h3m16-14h3v14h-3',
- one:'M5 3h14v18H5z',
- layers:'m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5',
- trash:'M3 6h18M10 3h4M5 6l1 14h12l1-14M10 10v6m4-6v6',
- replace:'M4 10a8 8 0 0 1 14-4l2 3m0-5v5h-5m5 5a8 8 0 0 1-14 4l-2-3m0 5v-5h5',
- sheet:'M14 2H5v20h14V7l-5-5Zm0 0v5h5M9 10h2m-2 4h6m-6 4h4',
- file:'M14 2H5v20h14V7l-5-5Zm0 0v5h5',
- download:'M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 3v12m-5-5 5 5 5-5',
- upload:'M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 15V3m-5 5 5-5 5 5',
- plus:'M5 12h14M12 5v14',minus:'M5 12h14',
- reset:'M4 4v6h6M4 10a8.3 8.3 0 1 1 .8 6.2',
- full:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
- shrink:'M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5',
- edit:'m4 15 11-11a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L9 20l-6 1 1-6Zm9-9 5 5',
- close:'m6 6 12 12M6 18 18 6',chev:'m6 9 6 6 6-6',
- compare:'M12 3v18M9 5H4v14h5m6-14h5v14h-5',
- center:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M9 9h6v6H9z',
- turn:'M14 3a7 7 0 0 1 7 7m0 0-3-3m3 3 2-4M3 8h12v13H3z',
- check:'m4 12 5 5L20 6',
- update:'M5 8a8 8 0 1 1-1 7M5 3v5h5M12 16V8m-3 3 3-3 3 3',
-}
-const icon=k=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+symbols[k]+'"/></svg>'
 document.querySelectorAll('i[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon))
 const scene=$('photo'),stage=$('stage'),flat=$('flat'),alignment=$('align')
 const headerEdge=$('headerEdge').getContext('2d',{alpha:false})
@@ -192,11 +170,10 @@ function mark(){
  if(state.trio)Object.assign(trio.members[state.unit],{current,previous})
  $('filename').textContent=current.source.name
  $('filename').title=current.source.name
- $('compare').hidden=state.mode==='mail'&&!previous
+ $('compare').hidden=!previous
  // Custom artwork does not change which colour owns the two sides.
  for(const el of $('variants').children)el.setAttribute('aria-pressed',state.mode==='mail'&&el.dataset.color===stock.source.variant)
- $('compare').innerHTML=icon('compare')+(previous?'Сравнить':'Другой пример')
- $('compare').title=previous?'Показать '+previous.source.name:'Примерить второй дизайн'
+ $('compare').title=previous?'Показать '+previous.source.name:''
  $('original').hidden=current===stock
  syncSide(true)
 }
@@ -410,11 +387,8 @@ async function run(){
 }
 function bindEdits(){
  $('save').onclick=()=>state.trio?trio.menu():saveImage()
- $('compare').onclick=async()=>{
-   if(draft||saveBusy)return
-   if(previous){commit(previous);return}
-   if(state.mode==='bag'){commit(wine);return}
-   commit(rose)
+ $('compare').onclick=()=>{
+   if(!draft&&!saveBusy&&previous)commit(previous)
  }
  $('original').onclick=()=>{
    if(state.mode!=='mail')return commit(stock)
@@ -695,7 +669,7 @@ async function saveImage(){
 }
 
 const slots={},variants={},boxTargets=$('target').innerHTML
-let wine,rose,stockList
+let stockList
 function inkControls(){
  $('ink').hidden=state.mode!=='box'
  $('silverControls').hidden=state.mode!=='box'||!state.silver
@@ -704,7 +678,7 @@ function inkControls(){
 function updateHeader(){
  inkControls()
  const {mode,sketch}=state
- const title=state.trio?'Три конверта':{box:'Коробка XL',bag:'Пакет XL',mail:'Конверт S'}[mode]
+ const title=state.trio?'Три в ряд':{box:'Коробка XL',bag:'Пакет XL',mail:'Конверт S'}[mode]
  const dims={box:'415 × 340 × 186 мм',bag:sketch?'700 × 620 мм':'700 × 590 мм',mail:'153 × 223 мм'}[mode]
  document.querySelector('.caption h2').textContent=title
  document.querySelector('.caption span').textContent=dims
@@ -719,8 +693,8 @@ function updateHeader(){
  for(const el of $('modes').children)el.setAttribute('aria-pressed',el.dataset.mode===mode)
  const toggle=$('toggleTrio')
  toggle.hidden=mode!=='mail'
- toggle.innerHTML=state.trio?icon('one')+'Один':icon('trio')+'Трио'
- toggle.title=state.trio?'Вернуться к одному конверту':'Показать три конверта'
+ toggle.innerHTML=state.trio?icon('one')+'Один':icon('trio')+'Три в ряд'
+ toggle.title=state.trio?'Вернуться к одному конверту':'Показать три конверта в ряд'
  if(mode!=='mail'){
    $('original').title='Вернуть исходный дизайн'
    $('original').setAttribute('aria-label',$('original').title)
@@ -734,15 +708,14 @@ function updateHeader(){
  $('save').querySelector('span').textContent=state.trio?'Сохранить JPEG':'Сохранить PNG'
  for(const [i,el] of [...$('spec').children].entries())el.setAttribute('aria-pressed',i===Number(sketch))
 }
+// The size switch is hidden. Keep the 620 mm layout for existing bag projects.
 function specification(sketch){
  state.sketch=sketch
  updateHeader()
  texture(current)
 }
-// The two versions have independent material settings. A/B the current
-// artwork and camera without reloading the document or resetting the light.
 const surfaceKeys=['fill','folds','bubble','wave','rough']
-// One choice per envelope, shared by both faces and both film finishes.
+// One choice per envelope, shared by both faces.
 function syncPrintRelief(){
  const toggle=$('printRelief')
  toggle.hidden=state.mode!=='mail'
@@ -751,21 +724,15 @@ function syncPrintRelief(){
 }
 function saveMaterial(){
  const config=activeConfig()
- const target=config.classic?config.original:config
- for(const key of surfaceKeys)target[key]=state[key]
+ for(const key of surfaceKeys)config[key]=state[key]
 }
 function restoreMaterial(){
  const config=activeConfig()
  syncPrintRelief()
- state.classic=!!config.classic
- const settings=config.classic?config.original:config
- $('versions').hidden=state.mode==='box'
- $('ripples').hidden=state.classic
- for(const button of $('versions').children)
-   button.setAttribute('aria-pressed',(button.dataset.version==='classic')===state.classic)
- $('rough').min=state.mode==='box'||state.classic?'.38':'.08'
+ state.classic=false
+ $('rough').min=state.mode==='box'?'.38':'.08'
  for(const key of surfaceKeys){
-   $(key).value=settings[key]??1
+   $(key).value=config[key]??1
    $(key).dispatchEvent(new Event('input'))
  }
 }
@@ -927,7 +894,7 @@ function switchMode(id,data,replay=false){
  $('upload').title=''
  $('picker').multiple=mode==='mail'
  views=mode==='box'?boxViews:flexViews[mode]
- Object.assign(state,{mode,yaw:views[0][0],elev:views[0][1],detail:0,panX:0,panY:0,zoom:1})
+ Object.assign(state,{mode,sketch:false,yaw:views[0][0],elev:views[0][1],detail:0,panX:0,panY:0,zoom:1})
  if(group&&groupView)Object.assign(state,groupView)
  if(data){
     Object.assign(state,data.settings)
@@ -946,7 +913,7 @@ function switchMode(id,data,replay=false){
    slider.dispatchEvent(new Event('input'))
  }
  document.body.dataset.product=id
- for(const [id,visible] of Object.entries({variants:mode==='mail',mailSides:mode==='mail',sideHelp:mode==='mail',spec:mode==='bag',card:mode==='box',plastic:mode!=='box',cells:mode==='mail'}))$(id).hidden=!visible
+ for(const [id,visible] of Object.entries({variants:mode==='mail',mailSides:mode==='mail',sideHelp:mode==='mail',card:mode==='box',plastic:mode!=='box',cells:mode==='mail'}))$(id).hidden=!visible
  $('target').innerHTML=mode==='box'?boxTargets:'<option value="face">Лицевая сторона</option><option value="back">Оборот</option><option value="all">Обе стороны рядом</option>'+(mode==='bag'?'<option value="faceBody">Лицо · 700 × 500 мм</option><option value="backBody">Оборот · 700 × 500 мм</option>':'')
  if(!replay){
    const material=document.querySelector('.material')
@@ -1021,7 +988,10 @@ function designDecoder(mode,base,sketch=false){
  return async function decode(v){
    if(!v)return null
    if(v.preset!=null)return stockList[v.preset]
-   const {target,scale,dx,dy,angle,paper,panel,fit}=v
+   const {target,scale,dx,dy,angle,panel,fit}=v
+   // Remap only the retired built-in layer, never a user's uploaded file.
+   const retired=!v.ref&&(v.builtin===2||v.builtin===3)
+   const paper=retired?stockList[v.builtin].paper:v.paper
    const dual=target==='all'||!!panel
    const cacheMode=mode==='mail'&&!dual?'mailSingle':mode
    const source=v[memorySource]??(v.ref?await library.source(v.ref,cacheMode,async file=>{
@@ -1059,13 +1029,15 @@ async function decodeScene(data){
  const items=[]
  // Decode in sequence to keep PDF rasterization memory bounded.
  for(const [i,row] of data.items.entries()){
-   const next={stock:bases[i].stock,original:{...row.original},classic:row.classic}
+   // Retain legacy slider values in saved projects, but render every slot with the current film.
+   const next={stock:bases[i].stock,original:{...row.original},classic:false}
    if(mode==='mail')next.printRelief=!!row.printRelief
    for(const key of surfaceKeys)next[key]=row[key]
    const base=mode==='mail'&&Object.hasOwn(variants,row.color)?variants[row.color]:next.stock
    const decode=designDecoder(mode,base,data.settings.sketch)
    next.current=await decode(row.current)
    next.previous=await decode(row.previous)
+   if(next.previous===next.current)next.previous=null
    if(!next.current)throw Error('print')
    if(mode==='mail')restoreMailColors(next,row,group?['red','teal','black'][i]:'red')
    items.push(next)
@@ -1152,7 +1124,7 @@ async function openProduct(id){
    const testing=globalThis.studioUpdates?.testing
    library.ready(success&&(!testing||!syncFailed),testing)
    if(!success)notify('Не удалось открыть автосохранение. Исходная копия осталась в хранилище.',6200)
-   else if(syncFailed)notify('Не удалось загрузить макеты из одиночного режима. Открыта композиция «Трио».',5200)
+   else if(syncFailed)notify('Не удалось загрузить макеты из одиночного режима. Открыта композиция «Три в ряд».',5200)
  }finally{
    opening=false
    main.inert=$('modes').inert=$('save').disabled=false
@@ -1160,40 +1132,29 @@ async function openProduct(id){
  edits.enter()
 }
 async function initModes(carton){
- const names=['ZIP-artwork','ZIP-wine','VPP-teal','VPP-red','VPP-black','Select-Rose','VPP-red-pair']
- const pics=await Promise.all(names.map(n=>image(n+'.svg')))
- const design=(i,paper,variant)=>{
-   const pic=pics[i]
-   return {...initial({pic,name:names[i]+'.svg',ratio:pic.naturalWidth/pic.naturalHeight,variant},variant?'face':'all'),paper}
+ const names=['ZIP-artwork','VPP-teal','VPP-red','VPP-black','VPP-red-pair']
+ const pics=Object.fromEntries(await Promise.all(names.map(async n=>[n,await image(n+'.svg')])))
+ const design=(name,paper,variant)=>{
+   const pic=pics[name]
+   return {...initial({pic,name:name+'.svg',ratio:pic.naturalWidth/pic.naturalHeight,variant},variant?'face':'all'),paper}
  }
- wine=design(1,'#691730')
- rose=design(5,'#831637')
- rose.source.plate=await stockPlate(rose.source.pic,true)
- variants.teal=design(2,'#008f83','teal')
- variants.red=design(3,'#da0031','red')
- variants.black=design(4,'#101820','black')
+ variants.teal=design('VPP-teal','#008f83','teal')
+ variants.red=design('VPP-red','#da0031','red')
+ variants.black=design('VPP-black','#101820','black')
  slots.box={stock:carton,rough:.77,fill:.43}
  slots.mail={stock:variants.red,rough:.23,fill:.29,folds:.94,bubble:1,wave:1,original:{rough:.41,fill:.29,folds:.86,bubble:1}}
- slots.bag={stock:design(0,'#101820'),rough:.44,fill:.46,folds:1,wave:1,original:{rough:.54,fill:.48,folds:1}}
- stockList=[carton,slots.bag.stock,wine,rose,variants.red,variants.teal,variants.black]
- // Append only: existing compositions reference the original preset indices.
- const redPair=design(6,'#da0031')
+ slots.bag={stock:design('ZIP-artwork','#101820'),rough:.44,fill:.46,folds:1,wave:1,original:{rough:.54,fill:.48,folds:1}}
+ const redPair=design('VPP-red-pair','#da0031')
  redPair.source.variant='red'
- stockList.push(redPair)
+ // Saved IDs are stable. Retired bag (2) and box (3) resolve to the defaults.
+ // indexOf and findIndex always write the first, canonical ID on the next save.
+ stockList=[carton,slots.bag.stock,slots.bag.stock,carton,variants.red,variants.teal,variants.black,redPair]
  slots.mail.current=redPair
  const members=['red','teal','black'].map((name,i)=>({
     ...slots.mail,stock:variants[name],current:i===0?redPair:variants[name],
     original:{...slots.mail.original},fill:[.33,.29,.26][i],folds:[1.1,.94,.96][i]
  }))
  trio=createTrio({engine,state,members,redraw,choose:selectEnvelope,artwork:()=>draft||current,onSave:saveTrio})
- for(const button of $('versions').children)button.onclick=()=>{
-   const classic=button.dataset.version==='classic'
-   if(saveBusy||state.mode==='box'||classic===state.classic)return
-   saveMaterial()
-   activeConfig().classic=classic
-   restoreMaterial()
-   redraw(false,true)
- }
  for(const el of $('ink').children)el.onclick=()=>{
     if(saveBusy||state.mode!=='box'||draft)return
     const silver=el.dataset.ink==='silver'

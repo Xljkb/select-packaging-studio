@@ -5,7 +5,7 @@ export function createLibrary({capture,restore,reuse,thumbnail,notify,icon}){
  const modal=el('library'),list=el('shelf'),form=el('nameForm'),field=el('variantName')
  const prefix='ozon-select.studio.v1.'
  const product=()=>document.body.dataset.product
- const labels={box:'Коробка XL',bag:'Пакет XL',mail:'Конверт S',trio:'Три конверта'}
+ const labels={box:'Коробка XL',bag:'Пакет XL',mail:'Конверт S',trio:'Три в ряд'}
  const storeNames=['originals','uploads','variants']
  const media=new Map(),saved=new Map()
  let db,queued=false,paused=true,blocked=false,failed=false,section='variants',intent=null,openId=0

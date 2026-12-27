@@ -424,18 +424,12 @@ async function plateImage(blob){
  const url=URL.createObjectURL(blob)
  try{return await image(url)}finally{URL.revokeObjectURL(url)}
 }
-export async function stockPlate(pic,rose=false){
+export async function stockPlate(pic){
  const svg=await fetch(pic.src).then(r=>r.text())
  const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement
- if(rose){
-   root.querySelector('rect').remove()
-   for(const node of root.querySelectorAll('[stroke]'))node.setAttribute('stroke','#fff')
-   for(const node of root.querySelectorAll('[fill]:not([fill="none"])'))node.setAttribute('fill','#fff')
- }else{
-   root.querySelector('#board').remove()
-   root.querySelector('#B-barcode').remove()
-   for(const node of root.querySelectorAll('[fill]:not([fill="#FFFFFF"])'))node.setAttribute('fill','#000')
- }
+ root.querySelector('#board').remove()
+ root.querySelector('#B-barcode').remove()
+ for(const node of root.querySelectorAll('[fill]:not([fill="#FFFFFF"])'))node.setAttribute('fill','#000')
  return plateImage(new Blob([new XMLSerializer().serializeToString(root)],{type:'image/svg+xml'}))
 }
 
