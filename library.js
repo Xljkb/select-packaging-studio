@@ -58,30 +58,46 @@ export function createLibrary({capture,restore,reuse,thumbnail,notify,icon}){
    if(data.product!==mode||data.v!==1)throw Error('version')
    return data
  }
- function flush(){
+ function flush(force=false){
    queued=false
-   if(paused||blocked||!product())return
+   if(paused||blocked||!product())return false
    try{
       const data=capture()
       const raw=JSON.stringify(data)
-      if(saved.get(data.product)===raw&&!failed)return
+      if(!force&&saved.get(data.product)===raw&&!failed)return true
       localStorage.setItem(prefix+data.product,raw)
       saved.set(data.product,raw)
+      if(force)localStorage.setItem(prefix+'last',data.product)
       failed=false
       status('Сохранено в браузере')
-   }catch(e){warn(e)}
+      return true
+   }catch(e){warn(e);return false}
+ }
+ // An inactive tab may still show an older scene than the one on disk.
+ // Don't let its update overwrite work already saved in another tab.
+ function checkpoint(){
+   if(paused||blocked||!product())return 'save'
+   try{
+     const last=saved.get(product())
+     if(last!==undefined&&localStorage.getItem(prefix+product())!==last)return 'conflict'
+   }catch{return 'save'}
+   if(!flush(true))return 'save'
  }
  function schedule(){
    if(paused||queued||blocked)return
    queued=true;queueMicrotask(flush)
  }
- function ready(write=true){
+ function ready(write=true,trial=false){
+   if(trial){
+     if(!write||blocked)throw Error('restore')
+     return
+   }
    paused=!write
    if(!write||blocked){status('Автосохранение недоступно',true);return}
    try{localStorage.setItem(prefix+'last',product())}catch(e){warn(e)}
    saved.delete(product());flush()
  }
- window.addEventListener('pagehide',flush)
+ window.addEventListener('pagehide',()=>flush())
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
  // Do not store browser file handles. Copy the bytes before displaying
  // a successful upload, so the file can be moved or removed afterwards.
@@ -248,5 +264,5 @@ export function createLibrary({capture,restore,reuse,thumbnail,notify,icon}){
    const r=modal.getBoundingClientRect()
    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
  }
- return {init,read,schedule,flush,ready,remember,source,pause(){paused=true}}
+ return {init,read,schedule,flush,checkpoint,ready,remember,source,pause(){paused=true}}
 }

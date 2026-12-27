@@ -9,7 +9,7 @@ import re
 
 HERE = Path(__file__).resolve().parent
 ROOT = DIST = DEST = HERE
-APP = """index.html studio.css select.svg app.js studio.js geometry.js transport.js liner.js
+APP = """index.html studio.css select.svg boot.js updates.js app.js studio.js geometry.js transport.js liner.js
 flex.js film.js coating.js library.js print.js trio.js edits.js XL-artwork.svg XL-guides.svg
 Select-Rose.svg ZIP-artwork.svg ZIP-wine.svg ZIP-template.svg ZIP-sketch.svg
 VPP-black.svg VPP-teal.svg VPP-red.svg VPP-red-pair.svg VPP-pair.svg VPP-template.svg""".split()
@@ -18,13 +18,16 @@ assets.update({name:base64.b64decode(value) for name,value in json.loads((HERE/'
 html = assets['index.html'].decode()
 def portable():
     files = {f:b64encode(data).decode() for f,data in assets.items()
-             if f not in ('index.html','studio.css') and not Path(f).name.startswith('LICENSE')}
+             if f not in ('index.html','studio.css','boot.js') and not Path(f).name.startswith('LICENSE')}
     script = 'const files = '+json.dumps(files, separators=(',',':'))+'\n'+(HERE/'portable.js').read_text(encoding='utf-8')
     page = html.replace('src="select.svg"', 'src="data:image/svg+xml;base64,'+files['select.svg']+'"')
     page = page.replace('href="XL-guides.svg"', 'href="data:image/svg+xml;base64,'+files['XL-guides.svg']+'"')
     page,n = re.subn(r'<link rel="stylesheet" href="studio\.css[^"]*">',lambda _:'<style>'+assets['studio.css'].decode()+'</style>',page)
     assert n==1
-    page,n = re.subn(r'<script type="module" src="app\.js[^"]*"></script>',lambda _:'<script type="module">'+script+'</script>',page)
+    boot = assets['boot.js'].decode()
+    assert '</script' not in (script+boot).lower()
+    runtime = '<script id="studio-package" type="text/plain">'+script+'</script>\n<script type="module">'+boot+'</script>'
+    page,n = re.subn(r'<script type="module" src="boot\.js[^"]*"></script>',lambda _:runtime,page)
     assert n==1
     return page.encode()
 

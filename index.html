@@ -4,14 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<meta name="studio-version" content="1.2.0">
 <title>Студия упаковки — Ozon Select</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8'/%3E%3Cpath d='M23 10A9 9 0 1 0 23 22' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=18">
+<link rel="stylesheet" href="studio.css?v=20">
 </head>
 <body>
 <canvas id="headerEdge" aria-hidden="true" width="1024" height="1"></canvas>
 <header>
- <div class="brand"><img src="select.svg" alt="Селект Ozon"><span></span><h1>Студия упаковки</h1></div>
+ <div class="brand"><img src="select.svg" alt="Селект Ozon"><span></span><h1>Студия упаковки</h1>
+  <button id="version" aria-haspopup="dialog" title="Обновления студии" hidden><i data-icon="update"></i><b></b></button>
+ </div>
  <nav class="segment" id="modes" aria-label="Упаковка">
   <button data-mode="box" aria-pressed="true">Коробка XL</button>
   <button data-mode="bag" aria-pressed="false">Пакет XL</button>
@@ -50,6 +53,11 @@
   <div id="loading">Готовим модель…</div>
  </section>
  <aside aria-label="Инструменты">
+  <div id="updateOffer" hidden>
+   <div class="line"><strong id="releaseTitle" role="status"></strong><button id="later" aria-label="Напомнить при следующем запуске" title="Позже"><i data-icon="close"></i></button></div>
+   <p>Дизайны и настройки сохранятся.</p>
+   <button id="install" class="solid">Обновить</button>
+  </div>
   <div class="libraryBar">
    <button id="openLibrary" aria-haspopup="dialog"><i data-icon="layers"></i><span>Мои варианты<small id="syncStatus">Автосохранение</small></span></button>
    <button id="newVariant" title="Сохранить вариант" aria-label="Сохранить вариант" aria-haspopup="dialog"><i data-icon="plus"></i></button>
@@ -208,5 +216,17 @@
  </div>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="app.js?v=19"></script>
+<dialog id="updates" aria-labelledby="updatesTitle">
+ <div class="line"><h2 id="updatesTitle">Обновления студии</h2><button id="closeUpdates" aria-label="Закрыть"><i data-icon="close"></i></button></div>
+ <p id="installedVersion"></p>
+ <div class="updateDetails">
+  <strong id="updateStatus" role="status"></strong>
+  <p id="updateHint"></p>
+  <button class="solid" id="updateAction">Проверить обновления</button>
+ </div>
+ <label for="autoUpdates">Проверять автоматически<input type="checkbox" id="autoUpdates" checked></label>
+ <p>Студия проверяет выпуски на GitHub. Ваши макеты и настройки остаются в этом браузере.</p>
+ <button class="link" id="restoreBuiltin" hidden></button>
+</dialog>
+<script type="module" src="boot.js?v=20"></script>
 </body></html>

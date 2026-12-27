@@ -1,6 +1,7 @@
 import {studio,views as boxViews} from './studio.js?v=15'
 import {flexViews,measure} from './flex.js?v=10'
-import {createLibrary} from './library.js?v=10'
+import {createLibrary} from './library.js?v=20'
+import {initUpdates} from './updates.js?v=20'
 import {createTrio} from './trio.js?v=17'
 import {createEdits} from './edits.js?v=19'
 import {asset,image,initial,mailSide,mailLabel,mailFinish,mailFit,placeSide,targetFor,readSource,fits,region,drawPrint,editorPreview,stockPlate,drawPlate} from './print.js?v=17'
@@ -27,6 +28,7 @@ const symbols={
  center:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M9 9h6v6H9z',
  turn:'M14 3a7 7 0 0 1 7 7m0 0-3-3m3 3 2-4M3 8h12v13H3z',
  check:'m4 12 5 5L20 6',
+ update:'M5 8a8 8 0 1 1-1 7M5 3v5h5M12 16V8m-3 3 3-3 3 3',
 }
 const icon=k=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+symbols[k]+'"/></svg>'
 document.querySelectorAll('i[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon))
@@ -380,6 +382,7 @@ function setupUI(){
  })
 }
 async function run(){
+ const updates=globalThis.studioUpdates
  try{
    engine=studio()
    const [pic,overlay,template]=await Promise.all([image('XL-artwork.svg'),image('XL-guides.svg'),fetch(asset('XL-guides.svg')).then(r=>r.text())])
@@ -389,7 +392,21 @@ async function run(){
    await initModes(stock)
    $('loading').hidden=true
    draw();previews()
- }catch(e){console.error(e);$('loading').hidden=false;$('loading').textContent=e.message}
+ }catch(e){
+   updates?.fail()
+   console.error(e);$('loading').hidden=false;$('loading').textContent=e.message
+   return
+ }
+ if(updates){
+   const trial=updates.testing
+   const message=updates.ready()
+   if(trial&&!updates.testing)library.ready()
+   if(message)notify(message,5200)
+   initUpdates(updates,()=>{
+     if(saveBusy||opening||pendingImports||document.querySelector('dialog[open]:not(#updates)'))return 'busy'
+     return library.checkpoint()
+   })
+ }
 }
 function bindEdits(){
  $('save').onclick=()=>state.trio?trio.menu():saveImage()
@@ -445,10 +462,18 @@ function bindEdits(){
  })
  bindPlacement()
 }
-let versionId=0
-async function acceptFiles(files){
+let versionId=0,pendingImports=0
+function trackImport(work){
+ return async(...args)=>{
+   pendingImports++
+   try{return await work(...args)}
+   finally{pendingImports--}
+ }
+}
+const acceptFiles=trackImport(importFiles),accept=trackImport(importDesign),selectMailColor=trackImport(changeMailColor)
+async function importFiles(files){
  if(saveBusy||!files.length)return
- if(state.mode!=='mail'||files.length===1)return accept(files[0])
+ if(state.mode!=='mail'||files.length===1)return importDesign(files[0])
  const pair=files.length===2
  if(!pair&&(!state.trio||files.length!==3))return notify('Выберите один файл, два для лица и оборота или три для композиции.')
  if(draft)endEdit(false)
@@ -493,7 +518,7 @@ async function acceptFiles(files){
    if(id===versionId)notify('Не удалось прочитать «'+files[rows.length]?.name+'». Исходные дизайны сохранены.')
  }
 }
-async function accept(file,ref){
+async function importDesign(file,ref){
  const id=++versionId,side=state.mode==='mail'?activeSide():null
  if(saveBusy)return
  if(draft)endEdit(false)
@@ -810,7 +835,7 @@ async function loadSingleDesigns(){
 }
 // Switching colours navigates between independent pairs. It is not an edit
 // in the Compare history and keeps the selected side and camera unchanged.
-async function selectMailColor(color,initialDesign){
+async function changeMailColor(color,initialDesign){
  if(saveBusy||opening||draft||state.mode!=='mail')return
  const slot=activeConfig(),from=stock.source.variant
  const id=++versionId
@@ -1124,7 +1149,8 @@ async function openProduct(id){
  }
  try{
    switchMode(id,data)
-   library.ready(success)
+   const testing=globalThis.studioUpdates?.testing
+   library.ready(success&&(!testing||!syncFailed),testing)
    if(!success)notify('Не удалось открыть автосохранение. Исходная копия осталась в хранилище.',6200)
    else if(syncFailed)notify('Не удалось загрузить макеты из одиночного режима. Открыта композиция «Трио».',5200)
  }finally{

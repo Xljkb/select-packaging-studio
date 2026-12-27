@@ -502,3 +502,28 @@ aside section:last-child{padding-bottom:26px}
 #silverGloss{cursor:pointer;touch-action:pan-y}
 @media(max-width:850px){#silverControls{margin:0}}
 @media(min-width:851px) and (max-height:830px){#silverControls{margin-top:11px}}
+
+/* Local release controls */
+#version{border-radius:24px;padding:6px 9px;gap:5px;margin-left:-10px;background:#f4f4f6;color:#606069;font-size:.75rem}
+#version b{font-weight:550;font-variant-numeric:tabular-nums}
+#version:hover{background:#e8e8ec;color:#18181a}
+#version svg{width:16px;height:16px}
+#version.hasUpdate{background:#19191b;color:white}
+#updateOffer,.updateDetails{background:#f4f4f6;padding:16px;border-radius:22px;line-height:1.35}
+#updateOffer{margin-top:16px;font-size:.92rem}
+#updateOffer .line{margin:-5px -5px 0 0}
+#updateOffer p,#updates p{color:#62626a;font-size:.85rem;line-height:1.42;margin:4px 0 0}
+#updateOffer .solid,#updates .solid{margin-top:14px;width:100%;border-radius:24px}
+#updates{width:min(410px,94vw);padding:24px;border:0;border-radius:32px;color:#18181a;box-shadow:0 18px 90px #0003}
+#updates::backdrop{background:#08090b73;backdrop-filter:blur(5px)}
+#updates h2{font-size:1.35rem}
+#updates label{display:flex;align-items:center;justify-content:space-between;font-size:.92rem;font-weight:550;gap:12px}
+#updates input{width:18px;height:18px;margin:0;cursor:pointer}
+#closeUpdates,#later{background:#f2f2f4;width:32px;height:32px;border-radius:50%;flex:none}
+#closeUpdates:hover,#later:hover{background:#e4e4e8}
+#restoreBuiltin{margin-top:18px;height:auto;white-space:normal}
+.updateDetails{margin:20px 0;font-size:1rem}
+@media(min-width:851px) and (max-width:1290px){.brand h1,.brand span{display:none}}
+@media(max-width:1060px){a.template{width:38px;padding:0}a.template span{display:none}}
+@media(max-width:920px) and (min-width:851px),(max-width:450px){#version b{display:none}#version{padding:8px}.brand{gap:17px}}
+@media(max-width:360px){#save span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#save{width:38px;padding:0}}

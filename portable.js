@@ -35,6 +35,7 @@ globalThis.selectStudioBundle = {
   pdfOptions: {useWorkerFetch:true,standardFontDataUrl:'pdf/standard_fonts/',wasmUrl:'pdf/wasm/',iccUrl:'pdf/iccs/'}
 }
 import(loadModule('app.js')).catch(error => {
+  globalThis.studioUpdates?.fail()
   document.getElementById('loading').textContent = 'Не удалось запустить студию. Откройте README.md и выберите запуск через Node.js.'
   console.error(error)
 })
